@@ -22,6 +22,7 @@ export const en: Dictionary = {
     toggleTheme: "Toggle theme",
     openMenu: "Open menu",
     closeMenu: "Close menu",
+    skipToContent: "Skip to main content",
   },
   categories: {
     saayinsii: {

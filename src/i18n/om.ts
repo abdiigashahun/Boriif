@@ -20,6 +20,7 @@ export const om = {
     toggleTheme: "Bifa jijjiiri",
     openMenu: "Baafata bani",
     closeMenu: "Baafata cufi",
+    skipToContent: "Gara qabiyyee ijoo darbi",
   },
   categories: {
     saayinsii: {

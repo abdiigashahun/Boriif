@@ -3,6 +3,8 @@ import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import { getDictionary } from "@/i18n";
 import { UserNav } from "@/components/user-nav";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { MobileNav } from "@/components/mobile-nav";
 
 export function SiteHeader() {
   const dict = getDictionary("om");
@@ -44,9 +46,13 @@ export function SiteHeader() {
           </nav>
         </div>
 
-        <Suspense fallback={<div className="h-9 w-28 animate-pulse rounded-md bg-muted" />}>
-          <UserNav />
-        </Suspense>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Suspense fallback={<div className="h-9 w-28 animate-pulse rounded-md bg-muted" />}>
+            <UserNav />
+          </Suspense>
+          <MobileNav />
+        </div>
       </div>
     </header>
   );
