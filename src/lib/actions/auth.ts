@@ -154,6 +154,16 @@ export async function updateProfileAction(
     redirect("/auth/sign-in");
   }
 
+  const { data: currentProfile } = await supabase
+    .from("profiles")
+    .select("is_suspended")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (currentProfile?.is_suspended) {
+    return { status: "error", message: dict.auth.suspendedNotice };
+  }
+
   const { error } = await supabase
     .from("profiles")
     .update({
