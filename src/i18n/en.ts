@@ -128,6 +128,9 @@ export const en: Dictionary = {
     myPostsSubtitle: "Your drafts, pending submissions, and published articles.",
     myPostsEmpty: "You have not written any articles yet.",
     untitledPost: "Untitled draft",
+    submittedForReviewMsg: "Your article has been submitted for editor review.",
+    publishedMsg: "Your article is now published!",
+    approvedProgress: "Approved articles",
     toolbar: {
       bold: "Bold",
       italic: "Italic",

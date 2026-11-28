@@ -3,13 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { assertActionActiveUser } from "@/lib/auth/guards";
-import { canEditPost, canWritePosts } from "@/lib/auth/permissions";
+import { assertActionActiveUser, assertActionModerator } from "@/lib/auth/guards";
+import { canEditPost, canPublishDirectly, canWritePosts } from "@/lib/auth/permissions";
 import {
   draftPostSchema,
   parseCommaTags,
   parseSourcesLines,
+  publishPostSchema,
 } from "@/lib/posts/schemas";
+import {
+  canTransitionPostStatus,
+  moderationRejectSchema,
+  resolveTargetStatusOnSubmit,
+} from "@/lib/posts/workflow";
 import { sanitizePostHtml } from "@/lib/security/sanitize";
 import { estimateReadingTimeMinutes, slugify } from "@/lib/utils";
 import { getDictionary } from "@/i18n";
@@ -156,4 +162,173 @@ export async function deleteDraftAction(postId: string): Promise<void> {
   await supabase.from("posts").delete().eq("id", postId);
   revalidatePath("/my-posts");
   redirect("/my-posts");
+}
+
+export interface SubmitPostResult {
+  ok: boolean;
+  postId?: string;
+  status?: "pending" | "published";
+  error?: string;
+}
+
+export async function submitPostAction(input: {
+  id?: string;
+  title: string;
+  excerpt: string;
+  categorySlug: string;
+  tagsRaw: string;
+  sourcesRaw: string;
+  contentHtml: string;
+  coverImageUrl?: string;
+}): Promise<SubmitPostResult> {
+  const dict = getDictionary("om");
+  const session = await assertActionActiveUser();
+
+  if (!canWritePosts(session.profile)) {
+    return { ok: false, error: dict.rules.mustAcceptNotice };
+  }
+
+  const parsed = publishPostSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? dict.common.errorTitle,
+    };
+  }
+
+  const supabase = await createClient();
+  if (!supabase) {
+    return { ok: false, error: dict.auth.setupRequired };
+  }
+
+  const cleanHtml = sanitizePostHtml(parsed.data.contentHtml);
+  if (cleanHtml.replace(/<[^>]*>/g, "").trim().length < 20) {
+    return { ok: false, error: dict.editor.contentPlaceholder };
+  }
+
+  const targetStatus = resolveTargetStatusOnSubmit(session.profile);
+  const tags = parseCommaTags(parsed.data.tagsRaw);
+  const sources = parseSourcesLines(parsed.data.sourcesRaw);
+  const readingTime = estimateReadingTimeMinutes(cleanHtml);
+  const coverUrl = parsed.data.coverImageUrl?.trim() || null;
+
+  if (parsed.data.id) {
+    const { data: existing } = await supabase
+      .from("posts")
+      .select("id, author_id, status")
+      .eq("id", parsed.data.id)
+      .maybeSingle();
+
+    if (!existing || !canEditPost(session.profile, existing.author_id)) {
+      return { ok: false, error: dict.common.errorTitle };
+    }
+
+    const allowed = canTransitionPostStatus({
+      currentStatus: existing.status,
+      nextStatus: targetStatus,
+      actorRole: session.profile.role,
+      isSuspended: session.profile.is_suspended,
+      isAuthor: existing.author_id === session.userId,
+      canDirectPublish: canPublishDirectly(session.profile),
+    });
+
+    if (!allowed) {
+      return { ok: false, error: dict.common.errorTitle };
+    }
+
+    const { error } = await supabase
+      .from("posts")
+      .update({
+        title: parsed.data.title,
+        excerpt: parsed.data.excerpt,
+        category_slug: parsed.data.categorySlug,
+        tags,
+        sources,
+        content_html: cleanHtml,
+        cover_image_url: coverUrl,
+        reading_time_minutes: readingTime,
+        status: targetStatus,
+      })
+      .eq("id", existing.id);
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+
+    revalidatePath("/my-posts");
+    revalidatePath("/");
+    return { ok: true, postId: existing.id, status: targetStatus };
+  }
+
+  const { data: inserted, error } = await supabase
+    .from("posts")
+    .insert({
+      author_id: session.userId,
+      title: parsed.data.title,
+      slug: generatePostSlug(parsed.data.title),
+      excerpt: parsed.data.excerpt,
+      category_slug: parsed.data.categorySlug,
+      tags,
+      sources,
+      content_html: cleanHtml,
+      cover_image_url: coverUrl,
+      reading_time_minutes: readingTime,
+      status: targetStatus,
+    })
+    .select("id")
+    .single();
+
+  if (error || !inserted) {
+    return { ok: false, error: error?.message ?? dict.common.errorTitle };
+  }
+
+  revalidatePath("/my-posts");
+  revalidatePath("/");
+  return { ok: true, postId: inserted.id, status: targetStatus };
+}
+
+export async function approvePostAction(postId: string): Promise<{ ok: boolean; error?: string }> {
+  await assertActionModerator();
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, error: "Supabase not configured" };
+
+  const { error } = await supabase
+    .from("posts")
+    .update({ status: "published", rejection_reason: null })
+    .eq("id", postId);
+
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin");
+  revalidatePath("/my-posts");
+  revalidatePath("/");
+  return { ok: true };
+}
+
+export async function rejectPostAction(
+  postId: string,
+  reason: string
+): Promise<{ ok: boolean; error?: string }> {
+  await assertActionModerator();
+  const parsed = moderationRejectSchema.safeParse({ postId, reason });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid reason" };
+  }
+
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, error: "Supabase not configured" };
+
+  const { error } = await supabase
+    .from("posts")
+    .update({
+      status: "rejected",
+      rejection_reason: parsed.data.reason,
+    })
+    .eq("id", parsed.data.postId);
+
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/admin");
+  revalidatePath("/my-posts");
+  return { ok: true };
 }

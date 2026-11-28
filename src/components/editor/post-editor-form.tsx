@@ -1,10 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ImageUp, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ImageUp, Send, Trash2 } from "lucide-react";
 import { CATEGORY_SLUGS, getDictionary, type CategorySlug } from "@/i18n";
-import { saveDraftAction, deleteDraftAction } from "@/lib/actions/posts";
-import type { PostRecord } from "@/lib/posts/queries";
+import {
+  saveDraftAction,
+  submitPostAction,
+  deleteDraftAction,
+} from "@/lib/actions/posts";
+import type { PostRecord, PostStatus } from "@/lib/posts/queries";
 import { TiptapEditor } from "@/components/editor/tiptap-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,6 +40,9 @@ export function PostEditorForm({
   const [coverImageUrl, setCoverImageUrl] = useState(initialPost?.cover_image_url ?? "");
 
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [status, setStatus] = useState<PostStatus>(initialPost?.status ?? "draft");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitNotice, setSubmitNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
 
@@ -144,6 +152,43 @@ export function PostEditorForm({
     }
   }
 
+  async function handleSubmitPost() {
+    setSubmitting(true);
+    setErrorMsg(null);
+    setSubmitNotice(null);
+
+    const result = await submitPostAction({
+      id: postId,
+      title,
+      excerpt,
+      categorySlug,
+      tagsRaw,
+      sourcesRaw,
+      contentHtml,
+      coverImageUrl,
+    });
+
+    setSubmitting(false);
+
+    if (!result.ok || !result.status) {
+      setErrorMsg(result.error ?? dict.common.errorTitle);
+      return;
+    }
+
+    isDirtyRef.current = false;
+    setStatus(result.status);
+    setSaveState("saved");
+    if (result.postId && !postId) {
+      setPostId(result.postId);
+      window.history.replaceState(null, "", `/write/${result.postId}`);
+    }
+    setSubmitNotice(
+      result.status === "published"
+        ? dict.editor.publishedMsg
+        : dict.editor.submittedForReviewMsg
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -157,9 +202,7 @@ export function PostEditorForm({
                 ? dict.editor.directPublishBadge
                 : dict.editor.reviewRequiredBadge}
             </Badge>
-            {initialPost && (
-              <Badge variant="outline">{dict.status[initialPost.status]}</Badge>
-            )}
+            <Badge variant="outline">{dict.status[status]}</Badge>
           </div>
         </div>
 
@@ -187,6 +230,18 @@ export function PostEditorForm({
           className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
           {errorMsg}
+        </div>
+      )}
+
+      {submitNotice && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-accent-foreground/20 bg-accent px-4 py-3 text-sm text-accent-foreground"
+        >
+          <span>{submitNotice}</span>
+          <Link href="/my-posts" className="font-semibold underline">
+            {dict.nav.myPosts}
+          </Link>
         </div>
       )}
 
@@ -335,13 +390,25 @@ export function PostEditorForm({
             type="button"
             variant="outline"
             onClick={() => void performSaveDraft()}
-            disabled={saveState === "saving"}
+            disabled={saveState === "saving" || submitting}
           >
             {dict.editor.saveDraft}
           </Button>
+          <Button
+            type="button"
+            onClick={() => void handleSubmitPost()}
+            disabled={saveState === "saving" || submitting}
+          >
+            <Send className="size-4" />
+            {submitting
+              ? dict.common.loading
+              : canPublishDirectly
+                ? dict.editor.publishNow
+                : dict.editor.submitForReview}
+          </Button>
         </div>
 
-        {postId && (initialPost?.status === "draft" || initialPost?.status === "rejected" || !initialPost) && (
+        {postId && (status === "draft" || status === "rejected") && (
           <form
             action={async () => {
               await deleteDraftAction(postId);

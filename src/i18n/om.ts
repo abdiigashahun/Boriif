@@ -126,6 +126,9 @@ export const om = {
     myPostsSubtitle: "Wixineewwan, barruulee mirkaneessa eeggatanii fi kan maxxanfaman.",
     myPostsEmpty: "Hanga ammaatti barruu hin barreessine.",
     untitledPost: "Mata duree malee",
+    submittedForReviewMsg: "Barruun kee mirkaneessa gulaalaatiif ergameera.",
+    publishedMsg: "Barruun kee milkaa'inaan maxxanfameera!",
+    approvedProgress: "Barruulee mirkanaa'an",
     toolbar: {
       bold: "Furdisi",
       italic: "Jallisi",

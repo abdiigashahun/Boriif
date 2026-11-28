@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { PenSquare } from "lucide-react";
 import { getDictionary } from "@/i18n";
 import { requireActiveSession } from "@/lib/auth/guards";
+import { DIRECT_PUBLISH_THRESHOLD, canPublishDirectly } from "@/lib/auth/permissions";
 import { getMyPosts } from "@/lib/posts/queries";
 import { formatDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
 async function MyPostsContent() {
   const session = await requireActiveSession("/auth/sign-in?next=/my-posts");
   const posts = await getMyPosts(session.userId);
+  const direct = canPublishDirectly(session.profile);
 
   return (
     <div className="space-y-6">
@@ -30,6 +32,13 @@ async function MyPostsContent() {
           <p className="mt-1 text-sm text-muted-foreground">
             {dict.editor.myPostsSubtitle}
           </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Badge variant={direct ? "success" : "secondary"}>
+              {direct
+                ? dict.editor.directPublishBadge
+                : `${dict.editor.approvedProgress}: ${session.profile.approved_posts_count} / ${DIRECT_PUBLISH_THRESHOLD}`}
+            </Badge>
+          </div>
         </div>
 
         <Button asChild>
