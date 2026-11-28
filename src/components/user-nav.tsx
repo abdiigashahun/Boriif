@@ -30,6 +30,9 @@ export async function UserNav() {
 
   return (
     <div className="flex items-center gap-2">
+      <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+        <Link href="/my-posts">{dict.nav.myPosts}</Link>
+      </Button>
       {isModerator && (
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin">{dict.nav.admin}</Link>
