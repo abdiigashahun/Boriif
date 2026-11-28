@@ -62,6 +62,7 @@ export const om = {
     fullNamePlaceholder: "Fakkeenyaaf: Caalaa Bultii",
     usernameLabel: "Maqaa fayyadamaa",
     usernamePlaceholder: "caalaa_bultii",
+    bioLabel: "Seenaa gabaabaa (Bio)",
     signInButton: "Seeni",
     signUpButton: "Galmaa'i",
     noAccount: "Herrega hin qabduu?",

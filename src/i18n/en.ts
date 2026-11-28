@@ -64,6 +64,7 @@ export const en: Dictionary = {
     fullNamePlaceholder: "e.g. Caalaa Bultii",
     usernameLabel: "Username",
     usernamePlaceholder: "caalaa_bultii",
+    bioLabel: "Short bio",
     signInButton: "Sign in",
     signUpButton: "Sign up",
     noAccount: "Don't have an account?",
