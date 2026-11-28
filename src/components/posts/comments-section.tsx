@@ -12,6 +12,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { ReportButton } from "@/components/posts/report-button";
 
 export interface CommentItem {
   id: string;
@@ -199,6 +200,14 @@ export function CommentsSection({
                         {dict.post.replyButton}
                       </Button>
                     )}
+                    <ReportButton
+                      targetType="comment"
+                      targetId={comment.id}
+                      postSlug={postSlug}
+                      isAuthenticated={Boolean(currentUserId)}
+                      isSuspended={isSuspended}
+                      compact
+                    />
                     {canDelete && (
                       <Button
                         type="button"
@@ -289,21 +298,31 @@ export function CommentsSection({
                               </span>
                             </Link>
 
-                            {canDeleteReply && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="text-destructive"
-                                onClick={() => handleDelete(reply.id)}
-                                disabled={isPending}
-                              >
-                                <Trash2 className="size-3.5" />
-                                <span className="sr-only">
-                                  {dict.post.deleteComment}
-                                </span>
-                              </Button>
-                            )}
+                            <div className="flex items-center gap-1">
+                              <ReportButton
+                                targetType="comment"
+                                targetId={reply.id}
+                                postSlug={postSlug}
+                                isAuthenticated={Boolean(currentUserId)}
+                                isSuspended={isSuspended}
+                                compact
+                              />
+                              {canDeleteReply && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-destructive"
+                                  onClick={() => handleDelete(reply.id)}
+                                  disabled={isPending}
+                                >
+                                  <Trash2 className="size-3.5" />
+                                  <span className="sr-only">
+                                    {dict.post.deleteComment}
+                                  </span>
+                                </Button>
+                              )}
+                            </div>
                           </div>
                           <p className="whitespace-pre-wrap text-sm leading-relaxed">
                             {reply.body}

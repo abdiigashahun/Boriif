@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentSession } from "@/lib/auth/session";
 import { canModerate } from "@/lib/auth/permissions";
 import { LikeButton } from "@/components/posts/like-button";
+import { ReportButton } from "@/components/posts/report-button";
 import {
   CommentsSection,
   type CommentItem,
@@ -128,6 +129,13 @@ export async function PostEngagement({
           postSlug={postSlug}
           initialCount={likesCount}
           initialLiked={hasLiked}
+          isAuthenticated={Boolean(session)}
+          isSuspended={Boolean(session?.profile?.is_suspended)}
+        />
+        <ReportButton
+          targetType="post"
+          targetId={postId}
+          postSlug={postSlug}
           isAuthenticated={Boolean(session)}
           isSuspended={Boolean(session?.profile?.is_suspended)}
         />
