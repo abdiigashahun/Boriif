@@ -24,6 +24,12 @@ export function SiteHeader() {
               {dict.nav.home}
             </Link>
             <Link
+              href="/#categories"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {dict.nav.categories}
+            </Link>
+            <Link
               href="/write"
               className="text-muted-foreground transition-colors hover:text-foreground"
             >

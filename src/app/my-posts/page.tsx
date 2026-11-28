@@ -93,6 +93,11 @@ async function MyPostsContent() {
                 <Button asChild variant="outline" size="sm">
                   <Link href={`/write/${post.id}`}>{dict.common.edit}</Link>
                 </Button>
+                {post.status === "published" && (
+                  <Button asChild variant="ghost" size="sm">
+                    <Link href={`/posts/${post.slug}`}>{dict.post.viewPublished}</Link>
+                  </Button>
+                )}
                 {post.status === "rejected" && post.rejection_reason && (
                   <p className="text-xs text-destructive">
                     {dict.editor.rejectedReasonTitle}: {post.rejection_reason}

@@ -156,6 +156,7 @@ export const om = {
     viewAll: "Hunda ilaali",
     noPostsTitle: "Hanga ammaatti barruun maxxanfame hin jiru",
     noPostsSubtitle: "Barruu jalqabaa barreessuun hawaasa kana eegali.",
+    noCategoryPosts: "Ramaddii kana jalatti hanga ammaatti barruun hin maxxanfamne.",
     readMore: "Itti fufii dubbisi",
     minuteRead: "daqiiqaa dubbisaa",
   },
@@ -181,6 +182,9 @@ export const om = {
     deleteComment: "Haqi",
     signInToComment: "Yaada kennuuf ykn jaallachuuf seeni.",
     noComments: "Hanga ammaatti yaadni hin kennamne. Jalqabaa ta'i!",
+    viewPublished: "Barruu dubbisi",
+    writerArticles: "Barruulee barreessaa kanaa",
+    writerEmpty: "Barreessaan kun hanga ammaatti barruu hin maxxansine.",
   },
   report: {
     buttonLabel: "Gabaasi",

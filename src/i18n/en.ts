@@ -158,6 +158,7 @@ export const en: Dictionary = {
     viewAll: "View all",
     noPostsTitle: "No published articles yet",
     noPostsSubtitle: "Start the community by writing the first article.",
+    noCategoryPosts: "No published articles in this category yet.",
     readMore: "Read more",
     minuteRead: "min read",
   },
@@ -183,6 +184,9 @@ export const en: Dictionary = {
     deleteComment: "Delete",
     signInToComment: "Sign in to like or leave a comment.",
     noComments: "No comments yet. Be the first to share your thoughts!",
+    viewPublished: "Read article",
+    writerArticles: "Articles by this writer",
+    writerEmpty: "This writer has not published any articles yet.",
   },
   report: {
     buttonLabel: "Report",
