@@ -12,6 +12,7 @@ import {
   getRelatedPosts,
 } from "@/lib/posts/public-queries";
 import { PostCard } from "@/components/posts/post-card";
+import { PostEngagement } from "@/components/posts/post-engagement";
 import { ShareButtons } from "@/components/posts/share-buttons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -151,6 +152,10 @@ async function PostDetail({
       <Separator />
 
       <ShareButtons url={postUrl} title={post.title} />
+
+      <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-muted" />}>
+        <PostEngagement postId={post.id} postSlug={post.slug} />
+      </Suspense>
 
       <Card>
         <CardHeader>
