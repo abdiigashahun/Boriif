@@ -10,6 +10,7 @@ import {
   toggleLikeSchema,
 } from "@/lib/interactions/schemas";
 import { sanitizePlainText } from "@/lib/security/sanitize";
+import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { getDictionary } from "@/i18n";
 
 export async function toggleLikeAction(
@@ -87,6 +88,11 @@ export async function createCommentAction(input: {
   const supabase = await createClient();
   if (!supabase) {
     return { ok: false, error: dict.auth.setupRequired };
+  }
+
+  const allowedByRateLimit = await consumeRateLimit(supabase, "comment_create");
+  if (!allowedByRateLimit) {
+    return { ok: false, error: dict.security.rateLimited };
   }
 
   if (parsed.data.parentId) {

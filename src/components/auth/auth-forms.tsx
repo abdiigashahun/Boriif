@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { getDictionary } from "@/i18n";
 import {
@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
+import { TurnstileWidget } from "@/components/security/turnstile-widget";
 
 const initialState: AuthActionState = { status: "idle" };
 
@@ -99,8 +100,16 @@ export function SignInForm({
 
 export function SignUpForm() {
   const dict = getDictionary("om");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [resetSignal, setResetSignal] = useState(0);
   const [state, formAction, isPending] = useActionState(
-    signUpWithEmailAction,
+    async (prev: AuthActionState, fd: FormData) => {
+      const nextState = await signUpWithEmailAction(prev, fd);
+      if (nextState.status === "error") {
+        setResetSignal((n) => n + 1);
+      }
+      return nextState;
+    },
     initialState
   );
 
@@ -196,6 +205,12 @@ export function SignUpForm() {
               placeholder={dict.auth.passwordPlaceholder}
             />
           </div>
+
+          <TurnstileWidget
+            onTokenChange={setTurnstileToken}
+            resetSignal={resetSignal}
+          />
+          <input type="hidden" name="turnstileToken" value={turnstileToken} />
 
           <Button type="submit" className="w-full" disabled={isPending}>
             {isPending ? dict.common.loading : dict.auth.signUpButton}

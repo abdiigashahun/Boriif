@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { assertActionActiveUser } from "@/lib/auth/guards";
 import { createReportSchema } from "@/lib/reports/schemas";
 import { sanitizePlainText } from "@/lib/security/sanitize";
+import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { getDictionary } from "@/i18n";
 
 export async function createReportAction(input: {
@@ -32,6 +33,11 @@ export async function createReportAction(input: {
   const supabase = await createClient();
   if (!supabase) {
     return { ok: false, error: dict.auth.setupRequired };
+  }
+
+  const allowedByRateLimit = await consumeRateLimit(supabase, "report_create");
+  if (!allowedByRateLimit) {
+    return { ok: false, error: dict.security.rateLimited };
   }
 
   const cleanDetails = sanitizePlainText(parsed.data.details);

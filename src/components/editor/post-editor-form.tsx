@@ -11,6 +11,7 @@ import {
 } from "@/lib/actions/posts";
 import type { PostRecord, PostStatus } from "@/lib/posts/queries";
 import { TiptapEditor } from "@/components/editor/tiptap-editor";
+import { TurnstileWidget } from "@/components/security/turnstile-widget";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,6 +46,8 @@ export function PostEditorForm({
   const [submitNotice, setSubmitNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [resetSignal, setResetSignal] = useState(0);
 
   const isDirtyRef = useRef(false);
   const savingRef = useRef(false);
@@ -166,9 +169,11 @@ export function PostEditorForm({
       sourcesRaw,
       contentHtml,
       coverImageUrl,
+      turnstileToken,
     });
 
     setSubmitting(false);
+    setResetSignal((n) => n + 1);
 
     if (!result.ok || !result.status) {
       setErrorMsg(result.error ?? dict.common.errorTitle);
@@ -383,6 +388,11 @@ export function PostEditorForm({
           />
         </div>
       </div>
+
+      <TurnstileWidget
+        onTokenChange={setTurnstileToken}
+        resetSignal={resetSignal}
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         <div className="flex flex-wrap items-center gap-3">

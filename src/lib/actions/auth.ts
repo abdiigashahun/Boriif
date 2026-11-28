@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteUrl } from "@/lib/env";
 import { getDictionary } from "@/i18n";
+import { sanitizePlainText } from "@/lib/security/sanitize";
+import { verifyTurnstileToken } from "@/lib/security/turnstile";
 import {
   profileUpdateSchema,
   signInSchema,
@@ -82,10 +84,20 @@ export async function signUpWithEmailAction(
     };
   }
 
+  const turnstileToken = formData.get("turnstileToken");
+  const verified = await verifyTurnstileToken(
+    typeof turnstileToken === "string" ? turnstileToken : null
+  );
+  if (!verified) {
+    return { status: "error", message: dict.security.turnstileFailed };
+  }
+
   const supabase = await createClient();
   if (!supabase) {
     return { status: "error", message: dict.auth.setupRequired };
   }
+
+  const cleanFullName = sanitizePlainText(parsed.data.fullName);
 
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -93,7 +105,7 @@ export async function signUpWithEmailAction(
     options: {
       emailRedirectTo: `${getSiteUrl()}/auth/callback`,
       data: {
-        full_name: parsed.data.fullName,
+        full_name: cleanFullName,
         username: parsed.data.username,
       },
     },
@@ -167,9 +179,9 @@ export async function updateProfileAction(
   const { error } = await supabase
     .from("profiles")
     .update({
-      full_name: parsed.data.fullName,
+      full_name: sanitizePlainText(parsed.data.fullName),
       username: parsed.data.username,
-      bio: parsed.data.bio,
+      bio: sanitizePlainText(parsed.data.bio),
     })
     .eq("id", user.id);
 

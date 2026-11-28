@@ -16,7 +16,9 @@ import {
   moderationRejectSchema,
   resolveTargetStatusOnSubmit,
 } from "@/lib/posts/workflow";
-import { sanitizePostHtml } from "@/lib/security/sanitize";
+import { sanitizePlainText, sanitizePostHtml } from "@/lib/security/sanitize";
+import { consumeRateLimit } from "@/lib/security/rate-limit";
+import { verifyTurnstileToken } from "@/lib/security/turnstile";
 import { estimateReadingTimeMinutes, slugify } from "@/lib/utils";
 import { getDictionary } from "@/i18n";
 
@@ -64,9 +66,10 @@ export async function saveDraftAction(input: {
   }
 
   const cleanHtml = sanitizePostHtml(parsed.data.contentHtml);
-  const cleanTitle = parsed.data.title || dict.editor.newPost;
-  const tags = parseCommaTags(parsed.data.tagsRaw);
-  const sources = parseSourcesLines(parsed.data.sourcesRaw);
+  const cleanTitle = sanitizePlainText(parsed.data.title) || dict.editor.newPost;
+  const cleanExcerpt = sanitizePlainText(parsed.data.excerpt);
+  const tags = parseCommaTags(sanitizePlainText(parsed.data.tagsRaw));
+  const sources = parseSourcesLines(sanitizePlainText(parsed.data.sourcesRaw));
   const readingTime = estimateReadingTimeMinutes(cleanHtml);
   const coverUrl = parsed.data.coverImageUrl?.trim() || null;
 
@@ -87,7 +90,7 @@ export async function saveDraftAction(input: {
       .from("posts")
       .update({
         title: cleanTitle,
-        excerpt: parsed.data.excerpt,
+        excerpt: cleanExcerpt,
         category_slug: parsed.data.categorySlug,
         tags,
         sources,
@@ -116,7 +119,7 @@ export async function saveDraftAction(input: {
       author_id: session.userId,
       title: cleanTitle,
       slug: generatePostSlug(cleanTitle),
-      excerpt: parsed.data.excerpt,
+      excerpt: cleanExcerpt,
       category_slug: parsed.data.categorySlug,
       tags,
       sources,
@@ -180,12 +183,18 @@ export async function submitPostAction(input: {
   sourcesRaw: string;
   contentHtml: string;
   coverImageUrl?: string;
+  turnstileToken?: string;
 }): Promise<SubmitPostResult> {
   const dict = getDictionary("om");
   const session = await assertActionActiveUser();
 
   if (!canWritePosts(session.profile)) {
     return { ok: false, error: dict.rules.mustAcceptNotice };
+  }
+
+  const verified = await verifyTurnstileToken(input.turnstileToken);
+  if (!verified) {
+    return { ok: false, error: dict.security.turnstileFailed };
   }
 
   const parsed = publishPostSchema.safeParse(input);
@@ -201,14 +210,21 @@ export async function submitPostAction(input: {
     return { ok: false, error: dict.auth.setupRequired };
   }
 
+  const allowedByRateLimit = await consumeRateLimit(supabase, "post_submit");
+  if (!allowedByRateLimit) {
+    return { ok: false, error: dict.security.rateLimited };
+  }
+
   const cleanHtml = sanitizePostHtml(parsed.data.contentHtml);
   if (cleanHtml.replace(/<[^>]*>/g, "").trim().length < 20) {
     return { ok: false, error: dict.editor.contentPlaceholder };
   }
 
+  const cleanTitle = sanitizePlainText(parsed.data.title);
+  const cleanExcerpt = sanitizePlainText(parsed.data.excerpt);
   const targetStatus = resolveTargetStatusOnSubmit(session.profile);
-  const tags = parseCommaTags(parsed.data.tagsRaw);
-  const sources = parseSourcesLines(parsed.data.sourcesRaw);
+  const tags = parseCommaTags(sanitizePlainText(parsed.data.tagsRaw));
+  const sources = parseSourcesLines(sanitizePlainText(parsed.data.sourcesRaw));
   const readingTime = estimateReadingTimeMinutes(cleanHtml);
   const coverUrl = parsed.data.coverImageUrl?.trim() || null;
 
@@ -239,8 +255,8 @@ export async function submitPostAction(input: {
     const { error } = await supabase
       .from("posts")
       .update({
-        title: parsed.data.title,
-        excerpt: parsed.data.excerpt,
+        title: cleanTitle,
+        excerpt: cleanExcerpt,
         category_slug: parsed.data.categorySlug,
         tags,
         sources,
@@ -264,9 +280,9 @@ export async function submitPostAction(input: {
     .from("posts")
     .insert({
       author_id: session.userId,
-      title: parsed.data.title,
-      slug: generatePostSlug(parsed.data.title),
-      excerpt: parsed.data.excerpt,
+      title: cleanTitle,
+      slug: generatePostSlug(cleanTitle),
+      excerpt: cleanExcerpt,
       category_slug: parsed.data.categorySlug,
       tags,
       sources,
