@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { assertActionActiveUser, assertActionModerator } from "@/lib/auth/guards";
 import { canEditPost, canPublishDirectly, canWritePosts } from "@/lib/auth/permissions";
 import {
@@ -170,6 +171,7 @@ export async function deleteDraftAction(postId: string): Promise<void> {
 export interface SubmitPostResult {
   ok: boolean;
   postId?: string;
+  slug?: string;
   status?: "pending" | "published";
   error?: string;
 }
@@ -228,10 +230,12 @@ export async function submitPostAction(input: {
   const readingTime = estimateReadingTimeMinutes(cleanHtml);
   const coverUrl = parsed.data.coverImageUrl?.trim() || null;
 
+  const db = createAdminClient() ?? supabase;
+
   if (parsed.data.id) {
-    const { data: existing } = await supabase
+    const { data: existing } = await db
       .from("posts")
-      .select("id, author_id, status")
+      .select("id, slug, author_id, status")
       .eq("id", parsed.data.id)
       .maybeSingle();
 
@@ -252,7 +256,7 @@ export async function submitPostAction(input: {
       return { ok: false, error: dict.common.errorTitle };
     }
 
-    const { error } = await supabase
+    const { error } = await db
       .from("posts")
       .update({
         title: cleanTitle,
@@ -272,16 +276,19 @@ export async function submitPostAction(input: {
     }
 
     revalidatePath("/my-posts");
+    revalidatePath(`/posts/${existing.slug}`);
+    revalidatePath(`/category/${parsed.data.categorySlug}`);
     revalidatePath("/");
-    return { ok: true, postId: existing.id, status: targetStatus };
+    return { ok: true, postId: existing.id, slug: existing.slug, status: targetStatus };
   }
 
-  const { data: inserted, error } = await supabase
+  const newSlug = generatePostSlug(cleanTitle);
+  const { data: inserted, error } = await db
     .from("posts")
     .insert({
       author_id: session.userId,
       title: cleanTitle,
-      slug: generatePostSlug(cleanTitle),
+      slug: newSlug,
       excerpt: cleanExcerpt,
       category_slug: parsed.data.categorySlug,
       tags,
@@ -291,7 +298,7 @@ export async function submitPostAction(input: {
       reading_time_minutes: readingTime,
       status: targetStatus,
     })
-    .select("id")
+    .select("id, slug")
     .single();
 
   if (error || !inserted) {
@@ -299,8 +306,10 @@ export async function submitPostAction(input: {
   }
 
   revalidatePath("/my-posts");
+  revalidatePath(`/posts/${inserted.slug}`);
+  revalidatePath(`/category/${parsed.data.categorySlug}`);
   revalidatePath("/");
-  return { ok: true, postId: inserted.id, status: targetStatus };
+  return { ok: true, postId: inserted.id, slug: inserted.slug, status: targetStatus };
 }
 
 export async function approvePostAction(postId: string): Promise<{ ok: boolean; error?: string }> {

@@ -7,10 +7,10 @@ import {
 import { DIRECT_PUBLISH_THRESHOLD } from "@/lib/auth/permissions";
 
 describe("publishing workflow", () => {
-  it("routes new writers to pending and veteran writers/moderators to published", () => {
+  it("routes active writers and moderators directly to published and readers to pending", () => {
     expect(
       resolveTargetStatusOnSubmit({
-        role: "writer",
+        role: "reader",
         is_suspended: false,
         approved_posts_count: 0,
       })

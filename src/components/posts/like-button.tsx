@@ -36,7 +36,7 @@ export function LikeButton({
         <Link href={`/auth/sign-in?next=/posts/${postSlug}`}>
           <Heart className="size-4" aria-hidden="true" />
           <span>
-            {count} {dict.post.likesCount}
+            {dict.post.likeAction} ({count})
           </span>
         </Link>
       </Button>
@@ -71,7 +71,7 @@ export function LikeButton({
     >
       <Heart className={cn("size-4", liked && "fill-current")} aria-hidden="true" />
       <span>
-        {count} {dict.post.likesCount}
+        {liked ? dict.post.unlikeAction : dict.post.likeAction} ({count})
       </span>
     </Button>
   );

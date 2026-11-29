@@ -221,7 +221,9 @@ export function ModerationDashboard({
                       <Badge variant="destructive">
                         {dict.report.reasons[report.reason]}
                       </Badge>
-                      <Badge variant="outline">{report.target_type}</Badge>
+                      <Badge variant="outline">
+                        {dict.admin.targetTypes[report.target_type]}
+                      </Badge>
                     </div>
                     <span className="text-xs text-muted-foreground">
                       {formatDate(report.created_at, "om")}

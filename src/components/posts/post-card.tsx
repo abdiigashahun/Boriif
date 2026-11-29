@@ -7,6 +7,7 @@ import type { PublicPost } from "@/lib/posts/public-queries";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { PostCardActions } from "@/components/posts/post-card-actions";
 
 export function PostCard({
   post,
@@ -97,6 +98,13 @@ export function PostCard({
         </Link>
         <time dateTime={displayDate}>{formatDate(displayDate, "om")}</time>
       </CardFooter>
+
+      <PostCardActions
+        slug={post.slug}
+        title={post.title}
+        likesCount={post.likes_count}
+        commentsCount={post.comments_count}
+      />
     </Card>
   );
 }

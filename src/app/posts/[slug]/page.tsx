@@ -216,13 +216,17 @@ async function PostDetail({
         </section>
       )}
 
-      <Separator />
+      <Separator id="engagement" />
 
-      <ShareButtons url={postUrl} title={post.title} />
+      <div className="space-y-6 rounded-2xl border border-border bg-card/50 p-5 sm:p-6">
+        <ShareButtons url={postUrl} title={post.title} />
 
-      <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-muted" />}>
-        <PostEngagement postId={post.id} postSlug={post.slug} />
-      </Suspense>
+        <Separator />
+
+        <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-muted" />}>
+          <PostEngagement postId={post.id} postSlug={post.slug} />
+        </Suspense>
+      </div>
 
       <Card>
         <CardHeader>

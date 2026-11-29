@@ -1,6 +1,6 @@
 import type { Profile, UserRole } from "@/lib/auth/session";
 
-export const DIRECT_PUBLISH_THRESHOLD = 3;
+export const DIRECT_PUBLISH_THRESHOLD = 0;
 
 const ROLE_WEIGHT: Record<UserRole, number> = {
   reader: 0,

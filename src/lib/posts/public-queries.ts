@@ -15,6 +15,8 @@ export interface AuthorSummary {
 
 export interface PublicPost extends PostRecord {
   author: AuthorSummary;
+  likes_count: number;
+  comments_count: number;
 }
 
 const POST_WITH_AUTHOR_SELECT = `
@@ -59,15 +61,51 @@ function normalizeAuthor(raw: unknown): AuthorSummary {
   };
 }
 
-function normalizePosts(rows: unknown[] | null): PublicPost[] {
+function normalizePosts(
+  rows: unknown[] | null,
+  likesMap = new Map<string, number>(),
+  commentsMap = new Map<string, number>()
+): PublicPost[] {
   if (!rows) return [];
   return rows.map((row) => {
     const r = row as PostRecord & { author: unknown };
     return {
       ...r,
       author: normalizeAuthor(r.author),
+      likes_count: likesMap.get(r.id) ?? 0,
+      comments_count: commentsMap.get(r.id) ?? 0,
     };
   });
+}
+
+async function attachEngagementCounts(rows: unknown[] | null): Promise<PublicPost[]> {
+  if (!rows || rows.length === 0) return [];
+  const supabase = createPublicClient();
+  if (!supabase) return normalizePosts(rows);
+
+  const postIds = rows.map((r) => (r as { id: string }).id);
+  const [{ data: likeRows }, { data: commentRows }] = await Promise.all([
+    supabase.from("post_likes").select("post_id").in("post_id", postIds),
+    supabase
+      .from("comments")
+      .select("post_id")
+      .in("post_id", postIds)
+      .eq("is_hidden", false),
+  ]);
+
+  const likesMap = new Map<string, number>();
+  for (const row of likeRows ?? []) {
+    const pid = (row as { post_id: string }).post_id;
+    likesMap.set(pid, (likesMap.get(pid) ?? 0) + 1);
+  }
+
+  const commentsMap = new Map<string, number>();
+  for (const row of commentRows ?? []) {
+    const pid = (row as { post_id: string }).post_id;
+    commentsMap.set(pid, (commentsMap.get(pid) ?? 0) + 1);
+  }
+
+  return normalizePosts(rows, likesMap, commentsMap);
 }
 
 export async function getHomePosts(): Promise<{
@@ -87,7 +125,7 @@ export async function getHomePosts(): Promise<{
     .order("published_at", { ascending: false })
     .limit(18);
 
-  const posts = normalizePosts(data);
+  const posts = await attachEngagementCounts(data);
   const flaggedFeatured = posts.filter((p) => p.is_featured).slice(0, 3);
   const featured = flaggedFeatured.length > 0 ? flaggedFeatured : posts.slice(0, 2);
   const featuredIds = new Set(featured.map((p) => p.id));
@@ -111,7 +149,7 @@ export async function getPostsByCategory(
     .order("published_at", { ascending: false })
     .limit(24);
 
-  return normalizePosts(data);
+  return attachEngagementCounts(data);
 }
 
 export const getPublishedPostBySlug = cache(
@@ -150,7 +188,7 @@ export async function getRelatedPosts(
     .order("published_at", { ascending: false })
     .limit(3);
 
-  return normalizePosts(data);
+  return attachEngagementCounts(data);
 }
 
 export async function getWriterProfileAndPosts(username: string): Promise<{
@@ -181,7 +219,7 @@ export async function getWriterProfileAndPosts(username: string): Promise<{
 
   return {
     writer: writerData,
-    posts: normalizePosts(postRows),
+    posts: await attachEngagementCounts(postRows),
   };
 }
 
@@ -197,7 +235,7 @@ export async function getRssPosts(limit = 30): Promise<PublicPost[]> {
     .order("published_at", { ascending: false })
     .limit(limit);
 
-  return normalizePosts(data);
+  return attachEngagementCounts(data);
 }
 
 export async function getSitemapData(): Promise<{

@@ -44,6 +44,9 @@ export function PostEditorForm({
   const [status, setStatus] = useState<PostStatus>(initialPost?.status ?? "draft");
   const [submitting, setSubmitting] = useState(false);
   const [submitNotice, setSubmitNotice] = useState<string | null>(null);
+  const [publishedSlug, setPublishedSlug] = useState<string | null>(
+    initialPost?.status === "published" ? initialPost.slug : null
+  );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -187,6 +190,9 @@ export function PostEditorForm({
       setPostId(result.postId);
       window.history.replaceState(null, "", `/write/${result.postId}`);
     }
+    if (result.slug && result.status === "published") {
+      setPublishedSlug(result.slug);
+    }
     setSubmitNotice(
       result.status === "published"
         ? dict.editor.publishedMsg
@@ -244,9 +250,16 @@ export function PostEditorForm({
           className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-accent-foreground/20 bg-accent px-4 py-3 text-sm text-accent-foreground"
         >
           <span>{submitNotice}</span>
-          <Link href="/my-posts" className="font-semibold underline">
-            {dict.nav.myPosts}
-          </Link>
+          <div className="flex items-center gap-4">
+            {publishedSlug && (
+              <Link href={`/posts/${publishedSlug}`} className="font-semibold underline">
+                {dict.post.viewPublished}
+              </Link>
+            )}
+            <Link href="/my-posts" className="font-semibold underline">
+              {dict.nav.myPosts}
+            </Link>
+          </div>
         </div>
       )}
 

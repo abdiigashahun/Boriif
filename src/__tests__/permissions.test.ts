@@ -52,10 +52,10 @@ describe("role hierarchy and permissions", () => {
     ).toBe(false);
   });
 
-  it("grants direct publishing only after threshold or for editors/admins", () => {
+  it("grants direct publishing to active writers, editors, and admins", () => {
     expect(
       canPublishDirectly(
-        makeProfile({ role: "writer", approved_posts_count: DIRECT_PUBLISH_THRESHOLD - 1 })
+        makeProfile({ role: "reader", approved_posts_count: 10 })
       )
     ).toBe(false);
 
