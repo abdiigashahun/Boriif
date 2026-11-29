@@ -23,11 +23,25 @@ export async function GET() {
           style={{
             display: "flex",
             alignItems: "center",
-            fontSize: 28,
+            gap: "16px",
+            fontSize: 32,
             fontWeight: 700,
             color: "#ea8c44",
           }}
         >
+          <svg width="48" height="48" viewBox="0 0 64 64" fill="none">
+            <path
+              d="M12 33C6.5 33 4 28.5 6.5 24C8 21.2 10.8 19.6 13.5 19.2C14.8 13.6 20 10 26 10.5C28 8.4 30.8 7.5 33.6 8C37.2 8.6 39.8 10.6 41.2 13C45.8 12.2 50.8 14.8 52.6 19.4C56.2 20.4 59 23.6 58.6 27.6C58.2 31.2 55 33.4 51 33.4C45.5 33.4 41.5 31.8 37.5 31.8C34.2 31.8 30 31.8 26.5 31.8C22 31.8 17.5 33 12 33Z"
+              fill="#22c55e"
+            />
+            <path
+              d="M20 53C24.5 51.5 27.5 49.5 28.5 44.5L29 36.5L21 29.5M44 53C39.5 51.5 36.5 49.5 35.5 44.5L35 36.5L43 29.5M32 52V28"
+              stroke="#ea8c44"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
           {dict.brand.name}
         </div>
 

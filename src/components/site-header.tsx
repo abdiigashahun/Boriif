@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
 import { getDictionary } from "@/i18n";
+import { OdaaLogo } from "@/components/odaa-logo";
 import { UserNav } from "@/components/user-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { MobileNav } from "@/components/mobile-nav";
@@ -17,7 +17,7 @@ export function SiteHeader() {
             href="/"
             className="flex items-center gap-2 font-bold tracking-tight text-foreground"
           >
-            <BookOpen className="size-5 text-primary" aria-hidden="true" />
+            <OdaaLogo className="size-7" />
             <span className="text-lg">{dict.brand.name}</span>
           </Link>
 

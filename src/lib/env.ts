@@ -1,7 +1,12 @@
 export function getSiteUrl(): string {
   const url = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (url) {
-    return url.replace(/\/+$/, "");
+    try {
+      const parsed = new URL(url);
+      return parsed.origin;
+    } catch {
+      // Fall back if env value is malformed
+    }
   }
   if (process.env.VERCEL_URL) {
     return `https://${process.env.VERCEL_URL}`;
