@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, PenSquare } from "lucide-react";
 import { CATEGORY_SLUGS, getDictionary } from "@/i18n";
+import { getSiteUrl } from "@/lib/env";
 import { getHomePosts } from "@/lib/posts/public-queries";
 import { PostCard } from "@/components/posts/post-card";
 import { Badge } from "@/components/ui/badge";
@@ -56,9 +57,25 @@ async function HomeFeed() {
 
 export default function HomePage() {
   const dict = getDictionary("om");
+  const siteUrl = getSiteUrl();
+
+  const websiteJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: dict.brand.name,
+    description: dict.brand.description,
+    url: siteUrl,
+    inLanguage: "om",
+  };
 
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 space-y-14 px-4 py-10 sm:py-14">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(websiteJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <section className="rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-10">
         <div className="max-w-2xl space-y-5">
           <Badge variant="secondary">{dict.home.heroBadge}</Badge>

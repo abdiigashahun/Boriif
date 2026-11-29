@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -18,6 +19,45 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  "use cache";
+  const { slug } = await params;
+  const post = await getPublishedPostBySlug(slug);
+  if (!post) return {};
+
+  const dict = getDictionary("om");
+  const siteUrl = getSiteUrl();
+  const canonicalUrl = `${siteUrl}/posts/${post.slug}`;
+  const authorName = post.author.full_name || post.author.username;
+
+  return {
+    title: post.title,
+    description: post.excerpt || dict.brand.description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      type: "article",
+      url: canonicalUrl,
+      title: post.title,
+      description: post.excerpt || dict.brand.description,
+      publishedTime: post.published_at ?? post.created_at,
+      modifiedTime: post.updated_at,
+      authors: [authorName],
+      tags: post.tags,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: post.excerpt || dict.brand.description,
+    },
+  };
+}
 
 async function PostDetail({
   params,
@@ -40,8 +80,35 @@ async function PostDetail({
   const postUrl = `${getSiteUrl()}/posts/${post.slug}`;
   const cleanHtml = sanitizePostHtml(post.content_html);
 
+  const articleJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: post.title,
+    description: post.excerpt,
+    datePublished: post.published_at ?? post.created_at,
+    dateModified: post.updated_at,
+    inLanguage: "om",
+    mainEntityOfPage: postUrl,
+    image: post.cover_image_url ? [post.cover_image_url] : undefined,
+    author: {
+      "@type": "Person",
+      name: authorName,
+      url: `${getSiteUrl()}/writer/${post.author.username}`,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: dict.brand.name,
+    },
+  };
+
   return (
     <article className="mx-auto max-w-3xl space-y-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(articleJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <header className="space-y-4">
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
           <Link href={`/category/${post.category_slug}`}>

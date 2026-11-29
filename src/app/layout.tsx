@@ -34,6 +34,25 @@ export const metadata: Metadata = {
     template: `%s | ${dict.brand.name}`,
   },
   description: dict.brand.description,
+  openGraph: {
+    type: "website",
+    locale: "om_ET",
+    siteName: dict.brand.name,
+    title: `${dict.brand.name} — ${dict.brand.tagline}`,
+    description: dict.brand.description,
+    images: [{ url: "/og", width: 1200, height: 630, alt: dict.brand.name }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${dict.brand.name} — ${dict.brand.tagline}`,
+    description: dict.brand.description,
+    images: ["/og"],
+  },
+  alternates: {
+    types: {
+      "application/rss+xml": `${getSiteUrl()}/rss.xml`,
+    },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

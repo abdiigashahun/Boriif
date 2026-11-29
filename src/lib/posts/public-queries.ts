@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
 import type { CategorySlug } from "@/i18n";
 import type { UserRole } from "@/lib/auth/session";
@@ -113,24 +114,24 @@ export async function getPostsByCategory(
   return normalizePosts(data);
 }
 
-export async function getPublishedPostBySlug(
-  slug: string
-): Promise<PublicPost | null> {
-  const supabase = createPublicClient();
-  if (!supabase) return null;
+export const getPublishedPostBySlug = cache(
+  async (slug: string): Promise<PublicPost | null> => {
+    const supabase = createPublicClient();
+    if (!supabase) return null;
 
-  const { data, error } = await supabase
-    .from("posts")
-    .select(POST_WITH_AUTHOR_SELECT)
-    .eq("slug", slug)
-    .eq("status", "published")
-    .eq("is_hidden", false)
-    .maybeSingle();
+    const { data, error } = await supabase
+      .from("posts")
+      .select(POST_WITH_AUTHOR_SELECT)
+      .eq("slug", slug)
+      .eq("status", "published")
+      .eq("is_hidden", false)
+      .maybeSingle();
 
-  if (error || !data) return null;
-  const normalized = normalizePosts([data]);
-  return normalized[0] ?? null;
-}
+    if (error || !data) return null;
+    const normalized = normalizePosts([data]);
+    return normalized[0] ?? null;
+  }
+);
 
 export async function getRelatedPosts(
   categorySlug: CategorySlug,
@@ -181,5 +182,49 @@ export async function getWriterProfileAndPosts(username: string): Promise<{
   return {
     writer: writerData,
     posts: normalizePosts(postRows),
+  };
+}
+
+export async function getRssPosts(limit = 30): Promise<PublicPost[]> {
+  const supabase = createPublicClient();
+  if (!supabase) return [];
+
+  const { data } = await supabase
+    .from("posts")
+    .select(POST_WITH_AUTHOR_SELECT)
+    .eq("status", "published")
+    .eq("is_hidden", false)
+    .order("published_at", { ascending: false })
+    .limit(limit);
+
+  return normalizePosts(data);
+}
+
+export async function getSitemapData(): Promise<{
+  posts: { slug: string; updated_at: string }[];
+  writers: { username: string; updated_at: string }[];
+}> {
+  const supabase = createPublicClient();
+  if (!supabase) return { posts: [], writers: [] };
+
+  const [{ data: postRows }, { data: writerRows }] = await Promise.all([
+    supabase
+      .from("posts")
+      .select("slug, updated_at")
+      .eq("status", "published")
+      .eq("is_hidden", false)
+      .order("published_at", { ascending: false })
+      .limit(500),
+    supabase
+      .from("profiles")
+      .select("username, updated_at")
+      .in("role", ["writer", "editor", "admin"])
+      .eq("is_suspended", false)
+      .limit(500),
+  ]);
+
+  return {
+    posts: (postRows ?? []) as { slug: string; updated_at: string }[],
+    writers: (writerRows ?? []) as { username: string; updated_at: string }[],
   };
 }

@@ -18,6 +18,9 @@ export function SiteFooter() {
           <Link href="/write" className="hover:text-foreground hover:underline">
             {dict.nav.write}
           </Link>
+          <a href="/rss.xml" className="hover:text-foreground hover:underline">
+            RSS
+          </a>
         </div>
       </div>
     </footer>

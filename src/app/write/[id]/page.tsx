@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { getDictionary } from "@/i18n";
 import { requireWriterSession } from "@/lib/auth/guards";
@@ -18,6 +19,7 @@ async function EditPostContent({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await connection();
   const session = await requireWriterSession();
   const { id } = await params;
 

@@ -11,6 +11,10 @@ function isValidCategorySlug(slug: string): slug is CategorySlug {
   return (CATEGORY_SLUGS as readonly string[]).includes(slug);
 }
 
+export function generateStaticParams() {
+  return CATEGORY_SLUGS.map((slug) => ({ slug }));
+}
+
 export async function generateMetadata({
   params,
 }: {
