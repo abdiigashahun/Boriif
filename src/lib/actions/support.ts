@@ -70,6 +70,20 @@ export async function submitSupportMessageAction(input: {
     .single();
 
   if (error || !inserted) {
+    console.error(
+      "[support] Failed to insert into support_messages:",
+      error?.message
+    );
+    const fallbackEmail = await sendSupportNotificationEmail({
+      ticketId: `pending-db-${Date.now()}`,
+      senderName: cleanName,
+      senderEmail: cleanEmail,
+      subject: cleanSubject,
+      message: cleanMessage,
+    });
+    if (fallbackEmail.sent) {
+      return { ok: true, emailSent: true };
+    }
     return { ok: false, error: error?.message ?? dict.common.errorTitle };
   }
 
@@ -80,6 +94,13 @@ export async function submitSupportMessageAction(input: {
     subject: cleanSubject,
     message: cleanMessage,
   });
+
+  if (!emailResult.sent) {
+    console.warn(
+      "[support] Ticket saved to Supabase, but email notification failed:",
+      emailResult.error
+    );
+  }
 
   revalidatePath("/admin");
   return { ok: true, emailSent: emailResult.sent };
