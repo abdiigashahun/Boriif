@@ -10,7 +10,6 @@ import {
   canCommentOrLike,
   canManageRoles,
   canModerate,
-  canWritePosts,
 } from "@/lib/auth/permissions";
 
 export interface ActiveSession extends AuthSession {
@@ -34,11 +33,7 @@ export async function requireActiveSession(
 }
 
 export async function requireWriterSession(): Promise<ActiveSession> {
-  const session = await requireActiveSession("/auth/sign-in?next=/write");
-  if (!canWritePosts(session.profile)) {
-    redirect("/rules?required=1");
-  }
-  return session;
+  return requireActiveSession("/auth/sign-in?next=/write");
 }
 
 export async function requireModeratorSession(): Promise<ActiveSession> {

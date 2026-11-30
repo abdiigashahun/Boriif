@@ -43,11 +43,11 @@ Before answering ANY message, first distinguish whether it is **about Boriif** o
    - Profiles are created automatically on signup. Users can edit their name, username (3-30 lowercase letters, numbers, underscores), and short bio at **/settings** ("Eenyummee").
    - Signing out ("Ba'i") asks for confirmation before logging out.
 
-4. **Writing & Publishing Articles (/write, /rules, /my-posts):**
-   - Before writing their first article, a signed-in user visits **/rules** ("Seera Hawaasaa") and accepts the 4 community rules (Respect & Civility, Accuracy & Sources, Original Work, Clear Qubee Afaan Oromoo). Accepting the rules automatically upgrades their role from \`reader\` ("Dubbisaa") to \`writer\` ("Barreessaa").
+4. **Writing & Publishing Articles (/write, /my-posts, /rules):**
+   - Any signed-in, active user can open **/write** right away to write and publish articles without needing to accept /rules first. (The Community Rules page at **/rules**, "Seera Hawaasaa", remains available in the navigation for anyone who wants to read Boriif's 4 guidelines.)
    - On **/write**, writers use a rich-text editor (Tiptap) supporting Headings (H2/H3), Bold, Italic, Bullet/Ordered lists, Blockquotes, Links, Images, Tags, Sources ("Maddi"), and Cover Image upload (PNG, JPEG, or WebP up to 2MB).
    - Drafts auto-save automatically and appear in **/my-posts** ("Barruulee koo").
-   - Submitting/publishing ("Ammuma maxxansi") publishes any active writer's article **directly** to the site!
+   - Submitting/publishing ("Ammuma maxxansi") publishes any active user's article **directly** to the site!
 
 5. **Roles, Safety & Moderation (/admin):**
    - Roles: \`reader\` (Dubbisaa), \`writer\` (Barreessaa), \`editor\` (Gulaalaa), \`admin\` (Bulchaa).
@@ -211,8 +211,7 @@ export function buildFallbackAssistantReply(
       return (
         "To publish a new article on Boriif:\n" +
         "1. Sign in with Google or email (/auth/sign-in).\n" +
-        "2. Before your first article, accept the 4 community rules on /rules.\n" +
-        "3. Open /write, fill in your title, excerpt, category, optional cover image (PNG/JPG/WebP up to 2MB), article body, and sources (Maddi), then click \"Ammuma maxxansi\" — your article publishes directly!\n\n" +
+        "2. Open /write, fill in your title, excerpt, category, optional cover image (PNG/JPG/WebP up to 2MB), article body, and sources (Maddi), then click \"Ammuma maxxansi\" — your article publishes directly!\n\n" +
         "Your drafts auto-save and stay available in /my-posts."
       );
     }
@@ -220,8 +219,7 @@ export function buildFallbackAssistantReply(
     return (
       "Barruu haaraa Boriif irratti maxxansuuf:\n" +
       "1. Jalqaba Google ykn imeeliidhaan seeni (/auth/sign-in).\n" +
-      "2. Barruu kee jalqabaa dura fuula Seera Hawaasaa (/rules) irratti seera hawaasaa fudhadhu.\n" +
-      "3. Sana booda fuula Barreessi (/write) seeniitii mata duree, cuunfaa, ramaddii, suuraa qolaa (PNG/JPG/WebP hanga 2MB), qaama barruu fi madda (Maddi) guutii \"Ammuma maxxansi\" cuqaasi — barruun kee kallattiin maxxanfama!\n\n" +
+      "2. Sana booda kallattiin fuula Barreessi (/write) seeniitii mata duree, cuunfaa, ramaddii, suuraa qolaa (PNG/JPG/WebP hanga 2MB), qaama barruu fi madda (Maddi) guutii \"Ammuma maxxansi\" cuqaasi — barruun kee kallattiin maxxanfama!\n\n" +
       "Wixineewwan kee yeroo hunda ofumaan ni olkaa'amu; Barruulee koo (/my-posts) keessatti argatta."
     );
   }
@@ -277,8 +275,7 @@ export function buildFallbackAssistantReply(
         "1. Respect & Civility (no insults or hate speech)\n" +
         "2. Accuracy & Sources (cite reliable sources in Maddi)\n" +
         "3. Original Work (no plagiarism or spam)\n" +
-        "4. Clear Qubee Afaan Oromoo writing.\n\n" +
-        "Accepting the rules upgrades your account from reader (Dubbisaa) to writer (Barreessaa)."
+        "4. Clear Qubee Afaan Oromoo writing."
       );
     }
 

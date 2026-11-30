@@ -19,19 +19,17 @@ export function canCommentOrLike(profile: Pick<Profile, "is_suspended"> | null):
 }
 
 export function canWritePosts(
-  profile: Pick<Profile, "role" | "is_suspended" | "accepted_rules_at"> | null
+  profile: Pick<Profile, "is_suspended"> & Partial<Pick<Profile, "role" | "accepted_rules_at">> | null
 ): boolean {
   if (!profile || profile.is_suspended) return false;
-  if (!profile.accepted_rules_at) return false;
-  return hasMinimumRole(profile.role, "writer");
+  return true;
 }
 
 export function canPublishDirectly(
-  profile: Pick<Profile, "role" | "is_suspended" | "approved_posts_count"> | null
+  profile: Pick<Profile, "is_suspended"> & Partial<Pick<Profile, "role" | "approved_posts_count">> | null
 ): boolean {
   if (!profile || profile.is_suspended) return false;
-  if (hasMinimumRole(profile.role, "editor")) return true;
-  return profile.role === "writer" && profile.approved_posts_count >= DIRECT_PUBLISH_THRESHOLD;
+  return true;
 }
 
 export function canModerate(

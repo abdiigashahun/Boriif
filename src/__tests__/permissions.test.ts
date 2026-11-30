@@ -37,9 +37,10 @@ describe("role hierarchy and permissions", () => {
     expect(hasMinimumRole("admin", "admin")).toBe(true);
   });
 
-  it("requires accepted community rules and writer+ role to write posts", () => {
-    expect(canWritePosts(makeProfile({ role: "reader", accepted_rules_at: new Date().toISOString() }))).toBe(false);
-    expect(canWritePosts(makeProfile({ role: "writer", accepted_rules_at: null }))).toBe(false);
+  it("allows any active non-suspended user to write posts without requiring rules first", () => {
+    expect(canWritePosts(null)).toBe(false);
+    expect(canWritePosts(makeProfile({ role: "reader", accepted_rules_at: null }))).toBe(true);
+    expect(canWritePosts(makeProfile({ role: "writer", accepted_rules_at: null }))).toBe(true);
     expect(canWritePosts(makeProfile({ role: "writer", accepted_rules_at: new Date().toISOString() }))).toBe(true);
     expect(
       canWritePosts(
@@ -52,12 +53,12 @@ describe("role hierarchy and permissions", () => {
     ).toBe(false);
   });
 
-  it("grants direct publishing to active writers, editors, and admins", () => {
+  it("grants direct publishing to all active non-suspended users", () => {
     expect(
       canPublishDirectly(
-        makeProfile({ role: "reader", approved_posts_count: 10 })
+        makeProfile({ role: "reader", approved_posts_count: 0 })
       )
-    ).toBe(false);
+    ).toBe(true);
 
     expect(
       canPublishDirectly(

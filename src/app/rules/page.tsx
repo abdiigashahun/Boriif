@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { getDictionary } from "@/i18n";
 import { getCurrentSession } from "@/lib/auth/session";
-import { canWritePosts } from "@/lib/auth/permissions";
 import { AcceptRulesForm } from "@/components/rules/accept-rules-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,31 +16,17 @@ export const metadata: Metadata = {
   description: dict.rules.subtitle,
 };
 
-async function RulesStatusContent({
-  searchParams,
-}: {
-  searchParams: Promise<{ required?: string }>;
-}) {
-  const params = await searchParams;
+async function RulesStatusContent() {
   const session = await getCurrentSession();
-  const showRequired = params.required === "1";
+  const hasAccepted = Boolean(session?.profile?.accepted_rules_at);
 
   return (
     <div className="space-y-6">
-      {showRequired && !canWritePosts(session?.profile ?? null) && (
-        <div
-          role="status"
-          className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-sm font-medium text-foreground"
-        >
-          {dict.rules.mustAcceptNotice}
-        </div>
-      )}
-
       {!session ? (
         <Card>
           <CardContent className="flex flex-wrap items-center justify-between gap-4 p-6">
             <p className="text-sm text-muted-foreground">
-              {dict.rules.mustAcceptNotice}
+              {dict.rules.subtitle}
             </p>
             <Button asChild>
               <Link href="/auth/sign-in?next=/rules">{dict.nav.signIn}</Link>
@@ -55,7 +40,7 @@ async function RulesStatusContent({
         >
           {dict.auth.suspendedNotice}
         </div>
-      ) : canWritePosts(session.profile) ? (
+      ) : hasAccepted ? (
         <Card>
           <CardContent className="flex flex-wrap items-center justify-between gap-4 p-6">
             <div className="flex items-center gap-2 text-sm font-medium">
@@ -74,11 +59,7 @@ async function RulesStatusContent({
   );
 }
 
-export default function RulesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ required?: string }>;
-}) {
+export default function RulesPage() {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 space-y-8 px-4 py-10">
       <header className="space-y-3">
@@ -108,7 +89,7 @@ export default function RulesPage({
       </div>
 
       <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-muted" />}>
-        <RulesStatusContent searchParams={searchParams} />
+        <RulesStatusContent />
       </Suspense>
     </main>
   );

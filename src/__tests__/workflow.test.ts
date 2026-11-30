@@ -7,11 +7,19 @@ import {
 import { DIRECT_PUBLISH_THRESHOLD } from "@/lib/auth/permissions";
 
 describe("publishing workflow", () => {
-  it("routes active writers and moderators directly to published and readers to pending", () => {
+  it("routes active non-suspended users directly to published and suspended users to pending", () => {
     expect(
       resolveTargetStatusOnSubmit({
         role: "reader",
         is_suspended: false,
+        approved_posts_count: 0,
+      })
+    ).toBe("published");
+
+    expect(
+      resolveTargetStatusOnSubmit({
+        role: "reader",
+        is_suspended: true,
         approved_posts_count: 0,
       })
     ).toBe("pending");

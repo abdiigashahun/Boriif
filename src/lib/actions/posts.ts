@@ -65,6 +65,7 @@ export async function saveDraftAction(input: {
   if (!supabase) {
     return { ok: false, error: dict.auth.setupRequired };
   }
+  const db = createAdminClient() ?? supabase;
 
   const cleanHtml = sanitizePostHtml(parsed.data.contentHtml);
   const cleanTitle = sanitizePlainText(parsed.data.title) || dict.editor.newPost;
@@ -75,7 +76,7 @@ export async function saveDraftAction(input: {
   const coverUrl = parsed.data.coverImageUrl?.trim() || null;
 
   if (parsed.data.id) {
-    const { data: existing } = await supabase
+    const { data: existing } = await db
       .from("posts")
       .select("id, author_id, status")
       .eq("id", parsed.data.id)
@@ -87,7 +88,7 @@ export async function saveDraftAction(input: {
 
     const nextStatus = existing.status === "rejected" ? "draft" : existing.status;
 
-    const { error } = await supabase
+    const { error } = await db
       .from("posts")
       .update({
         title: cleanTitle,
@@ -114,7 +115,7 @@ export async function saveDraftAction(input: {
     };
   }
 
-  const { data: inserted, error } = await supabase
+  const { data: inserted, error } = await db
     .from("posts")
     .insert({
       author_id: session.userId,
@@ -148,8 +149,9 @@ export async function deleteDraftAction(postId: string): Promise<void> {
   const session = await assertActionActiveUser();
   const supabase = await createClient();
   if (!supabase) return;
+  const db = createAdminClient() ?? supabase;
 
-  const { data: existing } = await supabase
+  const { data: existing } = await db
     .from("posts")
     .select("id, author_id, status")
     .eq("id", postId)
@@ -163,7 +165,7 @@ export async function deleteDraftAction(postId: string): Promise<void> {
     return;
   }
 
-  await supabase.from("posts").delete().eq("id", postId);
+  await db.from("posts").delete().eq("id", postId);
   revalidatePath("/my-posts");
   redirect("/my-posts");
 }
