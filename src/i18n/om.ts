@@ -173,6 +173,8 @@ export const om = {
     shareTelegram: "Telegram",
     shareWhatsApp: "WhatsApp",
     shareFacebook: "Facebook",
+    shareX: "X",
+    shareOther: "Kanneen biroo",
     copyLink: "Hidhaa garagalchi",
     linkCopied: "Hidhaan garagalfameera!",
     likesCount: "Jaallatame",

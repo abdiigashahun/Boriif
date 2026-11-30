@@ -175,6 +175,8 @@ export const en: Dictionary = {
     shareTelegram: "Telegram",
     shareWhatsApp: "WhatsApp",
     shareFacebook: "Facebook",
+    shareX: "X",
+    shareOther: "Other",
     copyLink: "Copy link",
     linkCopied: "Link copied!",
     likesCount: "Likes",
