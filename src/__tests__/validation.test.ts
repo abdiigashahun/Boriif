@@ -21,7 +21,11 @@ import {
   aiChatRequestSchema,
   supportMessageSchema,
 } from "@/lib/support/schemas";
-import { buildFallbackAssistantReply } from "@/lib/support/knowledge";
+import {
+  BORIIF_ASSISTANT_SYSTEM_PROMPT,
+  buildFallbackAssistantReply,
+  classifySupportQuestion,
+} from "@/lib/support/knowledge";
 
 const VALID_UUID = "550e8400-e29b-41d4-a716-446655440000";
 
@@ -225,8 +229,49 @@ describe("support schemas and assistant fallback", () => {
     expect(buildFallbackAssistantReply("Akkamittin barruu maxxansa?")).toContain(
       "/write"
     );
+    expect(buildFallbackAssistantReply("How do I write an article?")).toContain(
+      "/write"
+    );
     expect(buildFallbackAssistantReply("Ramaddiiwwan Boriif maal fa'i?")).toContain(
       "Saayinsii"
+    );
+    expect(BORIIF_ASSISTANT_SYSTEM_PROMPT).toContain(
+      "only answer questions about the Boriif platform"
+    );
+  });
+
+  it("distinguishes Boriif questions, greetings, and off-topic questions", () => {
+    expect(classifySupportQuestion("Akkam")).toBe("greeting");
+    expect(classifySupportQuestion("Hello!")).toBe("greeting");
+
+    expect(classifySupportQuestion("Akkamittin barruu maxxansa?")).toBe(
+      "boriif"
+    );
+    expect(classifySupportQuestion("Can I write about Python on Boriif?")).toBe(
+      "boriif"
+    );
+    expect(classifySupportQuestion("How do I sign in with Google?")).toBe(
+      "boriif"
+    );
+    expect(classifySupportQuestion("Akkamitti?", true)).toBe("boriif");
+
+    expect(classifySupportQuestion("Write me a Python script")).toBe(
+      "offtopic"
+    );
+    expect(classifySupportQuestion("What is the weather in Addis Ababa?")).toBe(
+      "offtopic"
+    );
+    expect(classifySupportQuestion("2 + 2 meeqa?")).toBe("offtopic");
+    expect(classifySupportQuestion("Seenaa Itoophiyaa naaf himi")).toBe(
+      "offtopic"
+    );
+    expect(classifySupportQuestion("Tell me a joke", true)).toBe("offtopic");
+
+    expect(buildFallbackAssistantReply("What is the weather today?")).toContain(
+      "you have to ask only about Boriif"
+    );
+    expect(buildFallbackAssistantReply("2 + 2 meeqa?")).toContain(
+      "waa'ee Boriif qofa gaafachuu qabda"
     );
   });
 });

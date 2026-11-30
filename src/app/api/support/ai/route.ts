@@ -4,6 +4,7 @@ import { aiChatRequestSchema } from "@/lib/support/schemas";
 import {
   BORIIF_ASSISTANT_SYSTEM_PROMPT,
   buildFallbackAssistantReply,
+  classifySupportQuestion,
 } from "@/lib/support/knowledge";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import { checkSlidingWindowMemory } from "@/lib/security/rate-limit";
@@ -130,10 +131,12 @@ export async function POST(request: NextRequest) {
   }
 
   if (!reply) {
-    const lastUserMessage =
-      [...sanitizedMessages].reverse().find((m) => m.role === "user")?.content ??
-      "";
-    reply = buildFallbackAssistantReply(lastUserMessage);
+    const userMessages = sanitizedMessages.filter((m) => m.role === "user");
+    const lastUserMessage = userMessages.at(-1)?.content ?? "";
+    const hasPriorBoriifContext = userMessages
+      .slice(0, -1)
+      .some((m) => classifySupportQuestion(m.content) === "boriif");
+    reply = buildFallbackAssistantReply(lastUserMessage, hasPriorBoriifContext);
   }
 
   return NextResponse.json({ reply });
