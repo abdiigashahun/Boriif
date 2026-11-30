@@ -76,6 +76,9 @@ export const om = {
     verifyEmailFirst: "Maaloo jalqaba imeelii kee mirkaneessi.",
     suspendedNotice: "Herregni kee yeroof uggurameera. Deeggarsaaf bulchaa qunnami.",
     profileUpdated: "Eenyummeen kee milkaa'inaan haaromfameera.",
+    signOutConfirmTitle: "Ba'uu mirkaneessi",
+    signOutConfirmBody: "Dhuguma herrega kee keessaa ba'uu barbaaddaa?",
+    signOutConfirmAction: "Eeyyee, ba'i",
     setupRequired:
       "Qindaa'inni Supabase hin xumuramne. Maaloo unka .env.local sirriitti guuti.",
   },

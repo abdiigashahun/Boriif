@@ -78,6 +78,9 @@ export const en: Dictionary = {
     verifyEmailFirst: "Please verify your email first.",
     suspendedNotice: "Your account is currently suspended. Please contact an administrator.",
     profileUpdated: "Your profile has been updated.",
+    signOutConfirmTitle: "Confirm sign out",
+    signOutConfirmBody: "Are you sure you want to sign out of your account?",
+    signOutConfirmAction: "Yes, sign out",
     setupRequired:
       "Supabase is not configured yet. Please fill in your .env.local variables.",
   },

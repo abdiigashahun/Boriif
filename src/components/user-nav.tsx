@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getDictionary } from "@/i18n";
 import { getCurrentSession } from "@/lib/auth/session";
-import { signOutAction } from "@/lib/actions/auth";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 
@@ -49,11 +49,7 @@ export async function UserNav() {
           <span className="hidden sm:inline">{dict.nav.profile}</span>
         </Link>
       </Button>
-      <form action={signOutAction}>
-        <Button type="submit" variant="ghost" size="sm">
-          {dict.nav.signOut}
-        </Button>
-      </form>
+      <SignOutButton />
     </div>
   );
 }
