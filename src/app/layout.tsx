@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Plus_Jakarta_Sans, Source_Serif_4, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SiteHeader } from "@/components/site-header";
+import { BackToOriginBar } from "@/components/back-to-origin-bar";
 import { SiteFooter } from "@/components/site-footer";
 import { getDictionary } from "@/i18n";
 import { getSiteUrl } from "@/lib/env";
@@ -77,6 +79,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </a>
           <SiteHeader />
           <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+            <Suspense fallback={null}>
+              <BackToOriginBar />
+            </Suspense>
             {children}
           </div>
           <SiteFooter />
