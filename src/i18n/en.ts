@@ -10,7 +10,6 @@ export const en: Dictionary = {
   },
   nav: {
     home: "Home",
-    back: "Back",
     categories: "Categories",
     write: "Write",
     rules: "Community Rules",

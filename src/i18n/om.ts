@@ -8,7 +8,6 @@ export const om = {
   },
   nav: {
     home: "Mana",
-    back: "Deebi'i",
     categories: "Ramaddiiwwan",
     write: "Barreessi",
     rules: "Seera Hawaasaa",
