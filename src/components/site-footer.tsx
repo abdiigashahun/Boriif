@@ -12,7 +12,7 @@ export function SiteFooter() {
           <OdaaLogo className="size-5" />
           <span>
             <span className="font-semibold text-foreground">{dict.brand.name}</span>{" "}
-            — {dict.brand.footerNote}
+            {dict.brand.footerNote}
           </span>
         </div>
         <div className="flex items-center gap-4">

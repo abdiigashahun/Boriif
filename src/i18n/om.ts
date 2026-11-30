@@ -4,7 +4,7 @@ export const om = {
     tagline: "Waltajjii Barnoota, Yaada fi Beekumsaa",
     description:
       "Waltajjii barnoota hawaasaa Afaan Oromootiin dargaggoonni Oromoo itti dubbisan, barreessanii fi yaada qooddatan.",
-    footerNote: "Beekumsa qooduuf, dhaloota boruuf.",
+    footerNote: "Bekumsa dhaloota boriif qodii",
   },
   nav: {
     home: "Mana",
