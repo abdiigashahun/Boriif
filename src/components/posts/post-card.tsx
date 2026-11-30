@@ -100,6 +100,7 @@ export function PostCard({
       </CardFooter>
 
       <PostCardActions
+        postId={post.id}
         slug={post.slug}
         title={post.title}
         likesCount={post.likes_count}

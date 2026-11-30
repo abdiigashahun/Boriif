@@ -1,4 +1,6 @@
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentSession } from "@/lib/auth/session";
 import { canModerate } from "@/lib/auth/permissions";
 import { LikeButton } from "@/components/posts/like-button";
@@ -11,7 +13,8 @@ import {
 interface RawCommentRow {
   id: string;
   post_id: string;
-  author_id: string;
+  author_id: string | null;
+  guest_name: string | null;
   parent_id: string | null;
   body: string;
   created_at: string;
@@ -40,12 +43,18 @@ export async function PostEngagement({
 }) {
   const session = await getCurrentSession();
   const supabase = await createClient();
+  const admin = createAdminClient();
+  const visitorId = !session
+    ? (await cookies()).get("boriif_visitor")?.value?.trim()
+    : undefined;
 
   let likesCount = 0;
   let hasLiked = false;
   const commentTree: CommentItem[] = [];
 
   if (supabase) {
+    const likeCheckClient = session ? supabase : admin;
+
     const [{ count }, likedRow, { data: commentRows }] = await Promise.all([
       supabase
         .from("post_likes")
@@ -54,11 +63,18 @@ export async function PostEngagement({
       session
         ? supabase
             .from("post_likes")
-            .select("post_id")
+            .select("id")
             .eq("post_id", postId)
             .eq("user_id", session.userId)
             .maybeSingle()
-        : Promise.resolve({ data: null }),
+        : visitorId && likeCheckClient
+          ? likeCheckClient
+              .from("post_likes")
+              .select("id")
+              .eq("post_id", postId)
+              .eq("guest_id", visitorId)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
       supabase
         .from("comments")
         .select(
@@ -66,6 +82,7 @@ export async function PostEngagement({
           id,
           post_id,
           author_id,
+          guest_name,
           parent_id,
           body,
           created_at,
@@ -94,15 +111,18 @@ export async function PostEngagement({
         id: row.id,
         post_id: row.post_id,
         author_id: row.author_id,
+        guest_name: row.guest_name,
         parent_id: row.parent_id,
         body: row.body,
         created_at: row.created_at,
-        author: {
-          id: rawAuthor?.id ?? "",
-          username: rawAuthor?.username ?? "boriif",
-          full_name: rawAuthor?.full_name ?? "Boriif",
-          avatar_url: rawAuthor?.avatar_url ?? null,
-        },
+        author: rawAuthor
+          ? {
+              id: rawAuthor.id,
+              username: rawAuthor.username,
+              full_name: rawAuthor.full_name,
+              avatar_url: rawAuthor.avatar_url,
+            }
+          : null,
         replies: [],
       };
       byId.set(item.id, item);
@@ -129,7 +149,6 @@ export async function PostEngagement({
           postSlug={postSlug}
           initialCount={likesCount}
           initialLiked={hasLiked}
-          isAuthenticated={Boolean(session)}
           isSuspended={Boolean(session?.profile?.is_suspended)}
         />
         <ReportButton

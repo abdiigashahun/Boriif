@@ -7,6 +7,7 @@ export const toggleLikeSchema = z.object({
 export const createCommentSchema = z.object({
   postId: z.string().uuid(),
   parentId: z.string().uuid().nullable().optional(),
+  guestName: z.string().trim().max(60).optional(),
   body: z.string().trim().min(2).max(1500),
 });
 

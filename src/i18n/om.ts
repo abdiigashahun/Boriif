@@ -184,6 +184,8 @@ export const om = {
     commentLabel: "Yaada",
     commentPlaceholder: "Yaada ijaaraa fi kabaja qabu barreessi...",
     replyPlaceholder: "Deebii barreessi...",
+    guestNamePlaceholder: "Maqaa kee (dirqama miti)",
+    guestAuthor: "Keessummaa",
     postComment: "Yaada ergi",
     replyButton: "Deebisi",
     cancelButton: "Dhiisi",

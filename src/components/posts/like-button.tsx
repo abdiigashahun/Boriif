@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { Heart } from "lucide-react";
 import { getDictionary } from "@/i18n";
 import { toggleLikeAction } from "@/lib/actions/interactions";
@@ -13,7 +12,6 @@ interface LikeButtonProps {
   postSlug: string;
   initialCount: number;
   initialLiked: boolean;
-  isAuthenticated: boolean;
   isSuspended: boolean;
 }
 
@@ -22,26 +20,12 @@ export function LikeButton({
   postSlug,
   initialCount,
   initialLiked,
-  isAuthenticated,
   isSuspended,
 }: LikeButtonProps) {
   const dict = getDictionary("om");
   const [liked, setLiked] = useState(initialLiked);
   const [count, setCount] = useState(initialCount);
   const [isPending, startTransition] = useTransition();
-
-  if (!isAuthenticated) {
-    return (
-      <Button asChild variant="outline" size="sm">
-        <Link href={`/auth/sign-in?next=/posts/${postSlug}`}>
-          <Heart className="size-4" aria-hidden="true" />
-          <span>
-            {dict.post.likeAction} ({count})
-          </span>
-        </Link>
-      </Button>
-    );
-  }
 
   function handleToggle() {
     if (isSuspended || isPending) return;
@@ -55,7 +39,10 @@ export function LikeButton({
       if (!res.ok) {
         setLiked(prevLiked);
         setCount(prevCount);
+        return;
       }
+      if (typeof res.liked === "boolean") setLiked(res.liked);
+      if (typeof res.likesCount === "number") setCount(res.likesCount);
     });
   }
 

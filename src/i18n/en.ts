@@ -186,6 +186,8 @@ export const en: Dictionary = {
     commentLabel: "Comments",
     commentPlaceholder: "Share a thoughtful, respectful comment...",
     replyPlaceholder: "Write a reply...",
+    guestNamePlaceholder: "Your name (optional)",
+    guestAuthor: "Guest",
     postComment: "Post comment",
     replyButton: "Reply",
     cancelButton: "Cancel",

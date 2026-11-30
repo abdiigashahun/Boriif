@@ -11,13 +11,15 @@ import {
 } from "@/lib/actions/interactions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ReportButton } from "@/components/posts/report-button";
 
 export interface CommentItem {
   id: string;
   post_id: string;
-  author_id: string;
+  author_id: string | null;
+  guest_name: string | null;
   parent_id: string | null;
   body: string;
   created_at: string;
@@ -26,7 +28,7 @@ export interface CommentItem {
     username: string;
     full_name: string;
     avatar_url: string | null;
-  };
+  } | null;
   replies: CommentItem[];
 }
 
@@ -48,8 +50,10 @@ export function CommentsSection({
   isSuspended,
 }: CommentsSectionProps) {
   const dict = getDictionary("om");
+  const [guestName, setGuestName] = useState("");
   const [body, setBody] = useState("");
   const [replyToId, setReplyToId] = useState<string | null>(null);
+  const [replyGuestName, setReplyGuestName] = useState("");
   const [replyBody, setReplyBody] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -64,6 +68,7 @@ export function CommentsSection({
         postId,
         postSlug,
         parentId: null,
+        guestName: currentUserId ? undefined : guestName,
         body,
       });
       if (!res.ok) {
@@ -84,6 +89,7 @@ export function CommentsSection({
         postId,
         postSlug,
         parentId,
+        guestName: currentUserId ? undefined : replyGuestName,
         body: replyBody,
       });
       if (!res.ok) {
@@ -116,22 +122,21 @@ export function CommentsSection({
         </div>
       )}
 
-      {!currentUserId ? (
-        <div className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-          {dict.post.signInToComment}{" "}
-          <Link
-            href={`/auth/sign-in?next=/posts/${postSlug}`}
-            className="font-medium text-primary hover:underline"
-          >
-            {dict.nav.signIn}
-          </Link>
-        </div>
-      ) : isSuspended ? (
+      {isSuspended ? (
         <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
           {dict.auth.suspendedNotice}
         </div>
       ) : (
         <form onSubmit={submitTopLevel} className="space-y-3">
+          {!currentUserId && (
+            <Input
+              value={guestName}
+              onChange={(e) => setGuestName(e.target.value)}
+              maxLength={60}
+              placeholder={dict.post.guestNamePlaceholder}
+              aria-label={dict.post.guestNamePlaceholder}
+            />
+          )}
           <Textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
@@ -152,10 +157,12 @@ export function CommentsSection({
       ) : (
         <div className="space-y-5">
           {comments.map((comment) => {
-            const authorName =
-              comment.author.full_name || comment.author.username;
+            const authorName = comment.author
+              ? comment.author.full_name || comment.author.username
+              : comment.guest_name || dict.post.guestAuthor;
             const canDelete =
-              currentUserId === comment.author_id || isModerator;
+              (currentUserId !== null && currentUserId === comment.author_id) ||
+              isModerator;
 
             return (
               <div
@@ -163,12 +170,9 @@ export function CommentsSection({
                 className="space-y-3 rounded-xl border border-border bg-card p-4"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <Link
-                    href={`/writer/${comment.author.username}`}
-                    className="flex items-center gap-2.5"
-                  >
+                  <div className="flex items-center gap-2.5">
                     <Avatar className="size-8">
-                      {comment.author.avatar_url && (
+                      {comment.author?.avatar_url && (
                         <AvatarImage
                           src={comment.author.avatar_url}
                           alt={authorName}
@@ -179,15 +183,24 @@ export function CommentsSection({
                       </AvatarFallback>
                     </Avatar>
                     <div>
-                      <p className="text-sm font-semibold">{authorName}</p>
+                      {comment.author ? (
+                        <Link
+                          href={`/writer/${comment.author.username}`}
+                          className="text-sm font-semibold hover:text-primary hover:underline"
+                        >
+                          {authorName}
+                        </Link>
+                      ) : (
+                        <p className="text-sm font-semibold">{authorName}</p>
+                      )}
                       <p className="text-xs text-muted-foreground">
                         {formatDate(comment.created_at, "om")}
                       </p>
                     </div>
-                  </Link>
+                  </div>
 
                   <div className="flex items-center gap-1">
-                    {currentUserId && !isSuspended && (
+                    {!isSuspended && (
                       <Button
                         type="button"
                         variant="ghost"
@@ -233,6 +246,15 @@ export function CommentsSection({
                     onSubmit={(e) => submitReply(e, comment.id)}
                     className="space-y-2 border-t border-border pt-3"
                   >
+                    {!currentUserId && (
+                      <Input
+                        value={replyGuestName}
+                        onChange={(e) => setReplyGuestName(e.target.value)}
+                        maxLength={60}
+                        placeholder={dict.post.guestNamePlaceholder}
+                        aria-label={dict.post.guestNamePlaceholder}
+                      />
+                    )}
                     <Textarea
                       value={replyBody}
                       onChange={(e) => setReplyBody(e.target.value)}
@@ -267,20 +289,20 @@ export function CommentsSection({
                 {comment.replies.length > 0 && (
                   <div className="space-y-3 border-l-2 border-border pl-4 pt-2">
                     {comment.replies.map((reply) => {
-                      const replyAuthor =
-                        reply.author.full_name || reply.author.username;
+                      const replyAuthor = reply.author
+                        ? reply.author.full_name || reply.author.username
+                        : reply.guest_name || dict.post.guestAuthor;
                       const canDeleteReply =
-                        currentUserId === reply.author_id || isModerator;
+                        (currentUserId !== null &&
+                          currentUserId === reply.author_id) ||
+                        isModerator;
 
                       return (
                         <div key={reply.id} className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
-                            <Link
-                              href={`/writer/${reply.author.username}`}
-                              className="flex items-center gap-2"
-                            >
+                            <div className="flex items-center gap-2">
                               <Avatar className="size-6">
-                                {reply.author.avatar_url && (
+                                {reply.author?.avatar_url && (
                                   <AvatarImage
                                     src={reply.author.avatar_url}
                                     alt={replyAuthor}
@@ -290,13 +312,22 @@ export function CommentsSection({
                                   {replyAuthor.slice(0, 2).toUpperCase()}
                                 </AvatarFallback>
                               </Avatar>
-                              <span className="text-xs font-semibold">
-                                {replyAuthor}
-                              </span>
+                              {reply.author ? (
+                                <Link
+                                  href={`/writer/${reply.author.username}`}
+                                  className="text-xs font-semibold hover:text-primary hover:underline"
+                                >
+                                  {replyAuthor}
+                                </Link>
+                              ) : (
+                                <span className="text-xs font-semibold">
+                                  {replyAuthor}
+                                </span>
+                              )}
                               <span className="text-xs text-muted-foreground">
                                 {formatDate(reply.created_at, "om")}
                               </span>
-                            </Link>
+                            </div>
 
                             <div className="flex items-center gap-1">
                               <ReportButton
