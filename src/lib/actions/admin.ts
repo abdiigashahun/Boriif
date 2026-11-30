@@ -144,3 +144,46 @@ export async function toggleSuspendUserAction(
   revalidatePath("/admin");
   return { ok: true };
 }
+
+export async function resolveSupportMessageAction(
+  messageId: string,
+  status: "open" | "resolved"
+): Promise<{ ok: boolean; error?: string }> {
+  const session = await assertActionModerator();
+  if (!uuidSchema.safeParse(messageId).success) {
+    return { ok: false, error: "Invalid support message id" };
+  }
+
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, error: "Supabase not configured" };
+
+  const { error } = await supabase
+    .from("support_messages")
+    .update({ status, reviewed_by: session.userId })
+    .eq("id", messageId);
+
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+export async function deleteSupportMessageAction(
+  messageId: string
+): Promise<{ ok: boolean; error?: string }> {
+  await assertActionModerator();
+  if (!uuidSchema.safeParse(messageId).success) {
+    return { ok: false, error: "Invalid support message id" };
+  }
+
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, error: "Supabase not configured" };
+
+  const { error } = await supabase
+    .from("support_messages")
+    .delete()
+    .eq("id", messageId);
+
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/admin");
+  return { ok: true };
+}

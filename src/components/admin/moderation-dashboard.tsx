@@ -9,11 +9,17 @@ import {
   adminDeleteCommentAction,
   adminDeletePostAction,
   changeUserRoleAction,
+  deleteSupportMessageAction,
   resolveReportAction,
+  resolveSupportMessageAction,
   toggleHidePostAction,
   toggleSuspendUserAction,
 } from "@/lib/actions/admin";
-import type { OpenReportItem, PendingPostItem } from "@/lib/admin/queries";
+import type {
+  OpenReportItem,
+  PendingPostItem,
+  SupportMessageItem,
+} from "@/lib/admin/queries";
 import type { Profile, UserRole } from "@/lib/auth/session";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,6 +31,7 @@ interface ModerationDashboardProps {
   pendingPosts: PendingPostItem[];
   openReports: OpenReportItem[];
   users: Profile[];
+  supportMessages: SupportMessageItem[];
   currentUserId: string;
   isAdmin: boolean;
 }
@@ -35,6 +42,7 @@ export function ModerationDashboard({
   pendingPosts,
   openReports,
   users,
+  supportMessages,
   currentUserId,
   isAdmin,
 }: ModerationDashboardProps) {
@@ -80,6 +88,10 @@ export function ModerationDashboard({
           </TabsTrigger>
           <TabsTrigger value="users">
             {dict.admin.usersTab} ({users.length})
+          </TabsTrigger>
+          <TabsTrigger value="support">
+            {dict.admin.supportTab} (
+            {supportMessages.filter((m) => m.status === "open").length})
           </TabsTrigger>
         </TabsList>
 
@@ -422,6 +434,86 @@ export function ModerationDashboard({
                 );
               })}
             </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="support" className="space-y-4">
+          {supportMessages.length === 0 ? (
+            <Card>
+              <CardHeader>
+                <CardDescription>{dict.admin.emptySupport}</CardDescription>
+              </CardHeader>
+            </Card>
+          ) : (
+            supportMessages.map((item) => (
+              <Card key={item.id}>
+                <CardHeader>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        variant={item.status === "open" ? "destructive" : "success"}
+                      >
+                        {item.status === "open"
+                          ? dict.admin.supportStatusOpen
+                          : dict.admin.supportStatusResolved}
+                      </Badge>
+                      <span className="text-sm font-semibold">{item.subject}</span>
+                    </div>
+                    <span className="text-xs text-muted-foreground">
+                      {formatDate(item.created_at, "om")}
+                    </span>
+                  </div>
+                  <CardDescription>
+                    {item.sender_name} ·{" "}
+                    <a
+                      href={`mailto:${item.sender_email}?subject=${encodeURIComponent(
+                        `Re: ${item.subject}`
+                      )}`}
+                      className="text-primary underline"
+                    >
+                      {item.sender_email}
+                    </a>
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <p className="whitespace-pre-wrap rounded-md bg-muted/60 p-3 text-sm">
+                    {item.message}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={item.status === "open" ? "default" : "outline"}
+                      disabled={isPending}
+                      onClick={() =>
+                        runAction(() =>
+                          resolveSupportMessageAction(
+                            item.id,
+                            item.status === "open" ? "resolved" : "open"
+                          )
+                        )
+                      }
+                    >
+                      {item.status === "open"
+                        ? dict.admin.resolveReport
+                        : dict.admin.reopenSupport}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="text-destructive"
+                      disabled={isPending}
+                      onClick={() =>
+                        runAction(() => deleteSupportMessageAction(item.id))
+                      }
+                    >
+                      {dict.admin.deleteSupport}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))
           )}
         </TabsContent>
       </Tabs>

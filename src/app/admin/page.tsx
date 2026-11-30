@@ -14,13 +14,15 @@ export const metadata: Metadata = {
 
 async function AdminContent() {
   const session = await requireModeratorSession();
-  const { pendingPosts, openReports, users } = await getModerationData();
+  const { pendingPosts, openReports, users, supportMessages } =
+    await getModerationData();
 
   return (
     <ModerationDashboard
       pendingPosts={pendingPosts}
       openReports={openReports}
       users={users}
+      supportMessages={supportMessages}
       currentUserId={session.userId}
       isAdmin={canManageRoles(session.profile)}
     />

@@ -237,6 +237,12 @@ export const om = {
       post: "Barruu",
       comment: "Yaada",
     },
+    supportTab: "Deeggarsa",
+    emptySupport: "Ergaan deeggarsaa hanga ammaatti hin jiru.",
+    reopenSupport: "Deebisii bani",
+    deleteSupport: "Ergaa haqi",
+    supportStatusOpen: "Banaa",
+    supportStatusResolved: "Furame",
     adminOnlyRoleNotice: "Gahee fi uggura bulchuun Bulchaa qofaaf hayyamama.",
     emptyPending: "Barruun mirkaneessa eeggatu hin jiru.",
     emptyReports: "Gabaasni banaa ta'e hin jiru.",
@@ -288,14 +294,47 @@ export const om = {
     edit: "Gulaali",
     searchPlaceholder: "Barruu barbaadi...",
   },
+  support: {
+    buttonLabel: "Deeggarsa Quunnami",
+    dialogTitle: "Deeggarsa Boriif",
+    dialogSubtitle: "Akkamitti si gargaarru? Filannoo kee armaan gadii tuqi.",
+    chooseAiTitle: "Gargaaraa AI",
+    chooseAiDesc: "Waa'ee Boriif waan hunda ni beeka — gaaffii kee battalumatti deebisa.",
+    chooseHumanTitle: "Deeggarsa Namaa",
+    chooseHumanDesc: "Ergaa kee kallattiin gara bulchaa Boriifitti ergi.",
+    backToChoices: "Filannootti deebi'i",
+    switchToHuman: "Bulchaa qunnamuu barbaaddaa?",
+    aiGreeting:
+      "Akkam! Ani gargaaraa AI Boriif ti. Waa'ee barreessuu, seenuu, ramaddiiwwan, jaallachuu fi yaada kennuu irratti gaaffii qabdu na gaafadhu!",
+    aiPlaceholder: "Gaaffii kee asitti barreessi...",
+    aiSend: "Ergi",
+    aiThinking: "Yaadaa jira...",
+    aiQuickPrompts: [
+      "Akkamittin barruu maxxansa?",
+      "Ramaddiiwwan Boriif maal fa'i?",
+      "Seera hawaasaa maali?",
+    ],
+    humanNameLabel: "Maqaa kee",
+    humanNamePlaceholder: "Maqaa guutuu",
+    humanEmailLabel: "Imeelii kee",
+    humanEmailPlaceholder: "maqaa@fakkeenya.com",
+    humanSubjectLabel: "Mata duree",
+    humanSubjectPlaceholder: "Dhimma deeggarsaa gabaabinaan...",
+    humanMessageLabel: "Ergaa kee",
+    humanMessagePlaceholder: "Gargaarsa barbaaddu bal'inaan barreessi...",
+    humanSubmit: "Ergaa ergi",
+    humanSuccessTitle: "Ergaan kee ergameera!",
+    humanSuccessBody:
+      "Galatoomi! Ergaan kee gara bulchaa Boriifitti ergameera; dafnee si qunnamna.",
+  },
 } as const;
 
-export type TranslationShape<T> = {
-  readonly [K in keyof T]: T[K] extends string
-    ? string
-    : T[K] extends readonly (infer U)[]
-      ? readonly TranslationShape<U>[]
-      : TranslationShape<T[K]>;
-};
+export type TranslationShape<T> = T extends string
+  ? string
+  : T extends readonly (infer U)[]
+    ? readonly TranslationShape<U>[]
+    : {
+        readonly [K in keyof T]: TranslationShape<T[K]>;
+      };
 
 export type Dictionary = TranslationShape<typeof om>;

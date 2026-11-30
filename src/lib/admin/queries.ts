@@ -44,6 +44,16 @@ export interface OpenReportItem {
   } | null;
 }
 
+export interface SupportMessageItem {
+  id: string;
+  sender_name: string;
+  sender_email: string;
+  subject: string;
+  message: string;
+  status: "open" | "resolved";
+  created_at: string;
+}
+
 function firstOrObj<T>(raw: T | T[] | null): T | null {
   if (!raw) return null;
   return Array.isArray(raw) ? (raw[0] ?? null) : raw;
@@ -53,14 +63,19 @@ export async function getModerationData(): Promise<{
   pendingPosts: PendingPostItem[];
   openReports: OpenReportItem[];
   users: Profile[];
+  supportMessages: SupportMessageItem[];
 }> {
   const supabase = await createClient();
   if (!supabase) {
-    return { pendingPosts: [], openReports: [], users: [] };
+    return { pendingPosts: [], openReports: [], users: [], supportMessages: [] };
   }
 
-  const [{ data: pendingRows }, { data: reportRows }, { data: userRows }] =
-    await Promise.all([
+  const [
+    { data: pendingRows },
+    { data: reportRows },
+    { data: userRows },
+    { data: supportRows },
+  ] = await Promise.all([
       supabase
         .from("posts")
         .select(
@@ -118,6 +133,12 @@ export async function getModerationData(): Promise<{
         .select(
           "id, username, full_name, bio, avatar_url, role, approved_posts_count, accepted_rules_at, is_suspended, created_at, updated_at"
         )
+        .order("created_at", { ascending: false })
+        .limit(100),
+      supabase
+        .from("support_messages")
+        .select("id, sender_name, sender_email, subject, message, status, created_at")
+        .order("status", { ascending: true })
         .order("created_at", { ascending: false })
         .limit(100),
     ]);
@@ -186,5 +207,6 @@ export async function getModerationData(): Promise<{
     pendingPosts,
     openReports,
     users: (userRows ?? []) as Profile[],
+    supportMessages: (supportRows ?? []) as SupportMessageItem[],
   };
 }

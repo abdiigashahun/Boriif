@@ -17,6 +17,11 @@ import {
 import { createReportSchema } from "@/lib/reports/schemas";
 import { sanitizePlainText, sanitizePostHtml } from "@/lib/security/sanitize";
 import { checkSlidingWindowMemory } from "@/lib/security/rate-limit";
+import {
+  aiChatRequestSchema,
+  supportMessageSchema,
+} from "@/lib/support/schemas";
+import { buildFallbackAssistantReply } from "@/lib/support/knowledge";
 
 const VALID_UUID = "550e8400-e29b-41d4-a716-446655440000";
 
@@ -186,5 +191,42 @@ describe("HTML sanitization and rate limit window", () => {
 
     const afterWindow = checkSlidingWindowMemory(timestamps, base + 70_000, 5, 60);
     expect(afterWindow.allowed).toBe(true);
+  });
+});
+
+describe("support schemas and assistant fallback", () => {
+  it("validates human support tickets and AI chat requests", () => {
+    expect(
+      supportMessageSchema.safeParse({
+        senderName: "Caalaa Bultii",
+        senderEmail: "caalaa@example.com",
+        subject: "Gaaffii herregaa",
+        message: "Maaloo gargaarsa naaf godhaa.",
+      }).success
+    ).toBe(true);
+
+    expect(
+      supportMessageSchema.safeParse({
+        senderName: "A",
+        senderEmail: "not-an-email",
+        subject: "Hi",
+        message: "No",
+      }).success
+    ).toBe(false);
+
+    expect(
+      aiChatRequestSchema.safeParse({
+        messages: [{ role: "user", content: "Akkamittin barruu maxxansa?" }],
+      }).success
+    ).toBe(true);
+  });
+
+  it("answers Boriif questions accurately in fallback mode", () => {
+    expect(buildFallbackAssistantReply("Akkamittin barruu maxxansa?")).toContain(
+      "/write"
+    );
+    expect(buildFallbackAssistantReply("Ramaddiiwwan Boriif maal fa'i?")).toContain(
+      "Saayinsii"
+    );
   });
 });
